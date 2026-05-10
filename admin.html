@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin panel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- jsPDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- Supabase JS -->
+  <script type="module" src="https://esm.sh/@supabase/supabase-js@2"></script>
+</head>
+
+<body>
+
+<div id="admin-view">
+
+  <!-- TOP BAR -->
+  <header class="top-bar">
+    <div class="top-left">
+      <span class="app-title">Admin panel</span>
+      <span id="admin-user-label" class="user-label"></span>
+    </div>
+
+    <div class="top-right">
+      <button id="btn-back" class="btn secondary">Vissza a raktárhoz</button>
+      <button id="btn-logout" class="btn danger">Kilépés</button>
+    </div>
+  </header>
+
+  <!-- TABS -->
+  <div class="tab-bar">
+    <button class="tab-button active" data-tab="users-tab">Felhasználók</button>
+    <button class="tab-button" data-tab="stats-tab">Statisztikák</button>
+  </div>
+
+  <main class="layout">
+
+    <!-- USERS TAB -->
+    <section id="users-tab" class="tab-content active">
+
+      <div class="section-header">
+        <h2>Felhasználók</h2>
+        <div class="section-actions">
+          <button id="btn-new-user" class="btn primary">Új felhasználó</button>
+        </div>
+      </div>
+
+      <div id="user-list" class="card-grid"></div>
+
+      <!-- =======================
+           CÍMZETTEK KEZELÉSE
+      ======================= -->
+      <div class="admin-section">
+        <h2>Címzettek kezelése</h2>
+
+        <div class="recipient-add">
+          <input id="new-recipient-name" type="text" placeholder="Új címzett neve">
+          <button id="btn-add-recipient" class="btn primary">Hozzáadás</button>
+        </div>
+
+        <div id="recipient-list" class="recipient-list"></div>
+      </div>
+
+    </section>
+
+    <!-- STATS TAB -->
+    <section id="stats-tab" class="tab-content">
+
+      <div class="section-header">
+        <h2>Statisztikák</h2>
+        <div class="section-actions">
+          <button id="btn-stats-export" class="btn secondary">PDF export</button>
+        </div>
+      </div>
+
+      <h3>Összesített adatok</h3>
+      <div id="stats-cards" class="card-grid"></div>
+
+      <h3>Havi bontás</h3>
+      <div id="monthly-table"></div>
+
+      <h3>Top 10 termék</h3>
+      <div id="top10-table"></div>
+
+      <h3>Felhasználói aktivitás</h3>
+      <div id="activity-table"></div>
+
+    </section>
+
+  </main>
+</div>
+
+<!-- USER MODAL -->
+<div id="user-modal" class="overlay hidden">
+  <div class="overlay-content">
+
+    <div class="overlay-header">
+      <h2 id="user-modal-title">Új felhasználó</h2>
+      <button id="user-modal-close" class="btn danger">Bezárás</button>
+    </div>
+
+    <label>Felhasználónév
+      <input type="text" id="um-username">
+    </label>
+
+    <label>Jelszó
+      <input type="password" id="um-password">
+    </label>
+
+    <label>
+      <input type="checkbox" id="um-admin"> Admin jog
+    </label>
+
+    <div class="overlay-footer">
+      <button id="user-modal-save" class="btn primary">Mentés</button>
+    </div>
+
+  </div>
+</div>
+
+<script type="module" src="admin.js"></script>
+</body>
+</html>

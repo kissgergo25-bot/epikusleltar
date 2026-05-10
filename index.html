@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <title>Raktárkezelő rendszer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- jsPDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- Supabase JS -->
+  <script type="module" src="https://esm.sh/@supabase/supabase-js@2"></script>
+</head>
+
+<body>
+  <div id="app">
+
+    <!-- LOGIN -->
+    <div id="login-view" class="centered-card">
+      <div class="card">
+        <h1>Raktárkezelő</h1>
+        <h2>Bejelentkezés</h2>
+
+        <label>Felhasználónév
+          <input type="text" id="login-username">
+        </label>
+
+        <label>Jelszó
+          <input type="password" id="login-password">
+        </label>
+
+        <button id="login-button" class="btn primary">Belépés</button>
+        <div id="login-error" class="error-text"></div>
+      </div>
+    </div>
+
+    <!-- MAIN VIEW -->
+    <div id="main-view" class="hidden">
+
+      <header class="top-bar">
+        <div class="top-left">
+          <span class="app-title">Raktárkészlet</span>
+          <span id="current-user-label" class="user-label"></span>
+        </div>
+
+        <div class="top-right">
+          <button id="btn-critical" class="btn warning">Kritikus mennyiség</button>
+          <button id="btn-logs" class="btn secondary admin-only">Napló</button>
+          <button id="btn-export-inventory" class="btn secondary admin-only">Készlet PDF</button>
+          <button id="btn-admin" class="btn secondary admin-only">Admin</button>
+          <button id="btn-logout" class="btn danger">Kilépés</button>
+        </div>
+      </header>
+
+      <div id="unclosed-carts-warning" class="warning-banner hidden"></div>
+
+      <main class="layout">
+
+        <!-- PRODUCTS -->
+        <section class="inventory-section">
+          <div class="section-header">
+            <h2>Termékek</h2>
+
+            <div class="section-actions">
+              <input type="text" id="search-input" placeholder="Keresés...">
+              <button id="btn-new-product" class="btn primary admin-only">Új termék</button>
+              <button id="btn-delete-all" class="btn danger admin-only">Teljes törlés</button>
+            </div>
+          </div>
+
+          <div id="product-list" class="card-grid"></div>
+        </section>
+
+        <!-- CARTS -->
+        <aside class="cart-section">
+          <div class="section-header">
+            <h2>Kosarak</h2>
+            <button id="btn-new-cart" class="btn primary">Új kosár</button>
+          </div>
+
+          <div id="cart-list" class="cart-list"></div>
+        </aside>
+
+      </main>
+    </div>
+
+    <!-- LOG VIEW -->
+    <div id="log-view" class="overlay hidden">
+      <div class="overlay-content">
+
+        <div class="overlay-header">
+          <h2>Napló</h2>
+
+          <div class="overlay-actions">
+            <input type="text" id="log-search-input" placeholder="Keresés...">
+            <button id="btn-log-filter-in" class="btn secondary">Bevételek</button>
+            <button id="btn-log-filter-out" class="btn secondary">Kiadások</button>
+            <button id="btn-log-export" class="btn secondary">PDF</button>
+            <button id="btn-log-clear" class="btn danger">Törlés</button>
+            <button id="btn-log-close" class="btn danger">Bezárás</button>
+          </div>
+        </div>
+
+        <div id="log-list" class="log-list"></div>
+      </div>
+    </div>
+
+    <!-- PRODUCT MODAL -->
+    <div id="product-modal" class="overlay hidden">
+      <div class="overlay-content">
+
+        <div class="overlay-header">
+          <h2 id="product-modal-title"></h2>
+          <button id="product-modal-close" class="btn danger">Bezárás</button>
+        </div>
+
+        <div class="form-grid">
+          <label>Név <input type="text" id="pm-name"></label>
+          <label>Darabszám <input type="number" id="pm-qty" min="0"></label>
+          <label>Kritikus <input type="number" id="pm-critical" min="0"></label>
+          <label>Méret <input type="text" id="pm-f1"></label>
+          <label>Irány <input type="text" id="pm-f2"></label>
+          <label>Polc <input type="text" id="pm-f3"></label>
+          <label>Hely <input type="text" id="pm-f4"></label>
+          <label>Megjegyzés <input type="text" id="pm-f5"></label>
+          <label>Egyéb <input type="text" id="pm-f6"></label>
+        </div>
+
+        <div class="overlay-footer">
+          <button id="product-modal-save" class="btn primary">Mentés</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- INCOME MODAL -->
+    <div id="income-modal" class="overlay hidden">
+      <div class="overlay-content">
+
+        <div class="overlay-header">
+          <h2>Bevétel</h2>
+          <button id="income-modal-close" class="btn danger">Bezárás</button>
+        </div>
+
+        <div id="income-product-info" class="info-box"></div>
+
+        <label>Mennyiség
+          <input type="number" id="income-amount" min="1">
+        </label>
+
+        <div class="overlay-footer">
+          <button id="income-modal-save" class="btn primary">Mentés</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- NEW CART MODAL -->
+    <div id="cart-modal" class="overlay hidden">
+      <div class="overlay-content">
+
+        <div class="overlay-header">
+          <h2>Új kosár</h2>
+          <button id="cart-modal-close" class="btn danger">Bezárás</button>
+        </div>
+
+        <label>Kinek adja ki?
+          <select id="cart-recipient"></select>
+        </label>
+
+        <div class="overlay-footer">
+          <button id="cart-modal-save" class="btn primary">Létrehozás</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- CART SELECT MODAL -->
+    <div id="cart-select-modal" class="overlay hidden">
+      <div class="overlay-content">
+
+        <div class="overlay-header">
+          <h2>Termék kosárba</h2>
+          <button id="cart-select-close" class="btn danger">Bezárás</button>
+        </div>
+
+        <div id="cart-select-product-info" class="info-box"></div>
+
+        <label>Kosár:
+          <select id="cart-select-list"></select>
+        </label>
+
+        <label>Mennyiség:
+          <input type="number" id="cart-select-qty" min="1" value="1">
+        </label>
+
+        <div class="overlay-footer">
+          <button id="cart-select-confirm" class="btn primary">Hozzáadás</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- WIPE MODAL -->
+    <div id="wipe-modal" class="overlay hidden">
+      <div class="overlay-content">
+
+        <div class="overlay-header">
+          <h2>Teljes törlés</h2>
+          <button id="wipe-modal-close" class="btn danger">Bezárás</button>
+        </div>
+
+        <p>A teljes leltár törléséhez adja meg a kódot: <strong>5533</strong></p>
+
+        <label>Kód
+          <input type="password" id="wipe-code">
+        </label>
+
+        <div class="overlay-footer">
+          <button id="wipe-modal-confirm" class="btn danger">Törlés</button>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
